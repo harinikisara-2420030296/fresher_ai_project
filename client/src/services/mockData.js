@@ -240,6 +240,7 @@ export const getFallbackRoadmap = (role = 'Frontend Dev', salaryLPA = '10 LPA') 
     _id: 'roadmap_' + Date.now(),
     role,
     salaryLPA: salaryLPA || '10 LPA',
+    targetSalaryLPA: salaryLPA || '10 LPA',
     title,
     difficulty: 'Intermediate',
     durationMonths: 12,

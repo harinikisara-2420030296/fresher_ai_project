@@ -6,6 +6,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "npm --prefix client install && npm --prefix client run build",
     "dev": "concurrently -n \"GATEWAY,USER,RESUME,INTERVIEW,FEEDBACK,ROADMAP,CLIENT\" -c \"blue,green,magenta,yellow,cyan,red,white\" \"npm run dev --prefix services/api-gateway\" \"npm run dev --prefix services/user-service\" \"npm run dev --prefix services/resume-service\" \"npm run dev --prefix services/interview-service\" \"npm run dev --prefix services/feedback-service\" \"npm run dev --prefix services/roadmap-service\" \"npm run dev --prefix client\"",
     "dev:backend": "concurrently -n \"GATEWAY,USER,RESUME,INTERVIEW,FEEDBACK,ROADMAP\" -c \"blue,green,magenta,yellow,cyan,red\" \"npm run dev --prefix services/api-gateway\" \"npm run dev --prefix services/user-service\" \"npm run dev --prefix services/resume-service\" \"npm run dev --prefix services/interview-service\" \"npm run dev --prefix services/feedback-service\" \"npm run dev --prefix services/roadmap-service\"",
     "seed": "node seed.js",

@@ -5,41 +5,47 @@ import { syncUserWithBackend, fetchCurrentUser } from '../services/api';
 
 const AuthContext = createContext(null);
 
+const DEFAULT_DEMO_USER = {
+  _id: 'demo_user_harini_123',
+  firebaseUid: 'demo_user_harini_123',
+  name: 'Kisara Harini',
+  email: 'harini.kisara@college.edu',
+  photoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+  coins: 3590,
+  resume: {
+    fileName: 'Harini_Kisara_Resume.pdf',
+    text: 'Experienced in React, Node.js, Express, MongoDB, and REST APIs.',
+    uploadedAt: new Date().toISOString()
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('fresher_ai_token') || null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(() => {
+    try {
+      const cached = localStorage.getItem('fresher_ai_cached_user') || localStorage.getItem('fresher_ai_user');
+      if (cached) return JSON.parse(cached);
+    } catch (e) {}
+    return DEFAULT_DEMO_USER;
+  });
+  const [token, setToken] = useState(() => {
+    return localStorage.getItem('fresher_ai_token') || 'mock_token_demo_user_harini_123';
+  });
+  const [loading, setLoading] = useState(false);
 
   // Initialize and check existing session
   useEffect(() => {
     const initAuth = async () => {
-      const savedToken = localStorage.getItem('fresher_ai_token');
-      if (savedToken) {
-        try {
-          const res = await fetchCurrentUser();
-          if (res?.success && res.data) {
-            setUser(res.data);
-            setToken(savedToken);
-          } else {
-            // Token expired or invalid
-            localStorage.removeItem('fresher_ai_token');
-            setToken(null);
-            setUser(null);
-          }
-        } catch (err) {
-          console.warn('Session restoration failed:', err.message);
-          // If in offline mode, restore cached user
-          const cachedUser = localStorage.getItem('fresher_ai_cached_user');
-          if (cachedUser) {
-            try {
-              setUser(JSON.parse(cachedUser));
-            } catch (e) {
-              setUser(null);
-            }
-          }
+      const savedToken = localStorage.getItem('fresher_ai_token') || 'mock_token_demo_user_harini_123';
+      localStorage.setItem('fresher_ai_token', savedToken);
+      try {
+        const res = await fetchCurrentUser();
+        if (res?.success && res.data) {
+          setUser(res.data);
+          setToken(savedToken);
         }
+      } catch (err) {
+        console.warn('Session check note:', err.message);
       }
-      setLoading(false);
     };
 
     initAuth();

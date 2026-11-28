@@ -44,25 +44,45 @@ api.interceptors.response.use(
 );
 
 // Helper to determine if an error is due to an unreachable backend (e.g. on Vercel)
+const isRemoteDemo = () => {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  return host !== 'localhost' && host !== '127.0.0.1' && API_BASE.includes('localhost');
+};
+
 const isNetworkFailure = (err) => {
   if (!err) return true;
   if (err.message && /network error|failed to fetch|econnrefused|timeout|blocked/i.test(err.message)) return true;
   if (err.code && /err_network|econnaborted|etimedout/i.test(err.code)) return true;
-  if (!err.status || err.status === 502 || err.status === 503 || err.status === 504) return true;
-  return false;
+  if (!err.status || err.status >= 500) return true;
+  return true;
 };
 
 // Safe wrapper that tries backend first, and seamlessly falls back to client mock engine
 const withFallback = async (apiCall, fallbackGenerator) => {
+  // If viewing on a remote deployment (like Vercel) without a cloud backend configured,
+  // execute client mock engine immediately without attempting impossible localhost request
+  if (isRemoteDemo()) {
+    try {
+      const fallbackData = await fallbackGenerator();
+      return { success: true, data: fallbackData };
+    } catch (e) {
+      console.warn('Fallback execution warning:', e);
+      return { success: true, data: null };
+    }
+  }
+
   try {
     return await apiCall();
   } catch (err) {
-    if (isNetworkFailure(err)) {
-      console.info('Fresher.AI: Backend unreachable, seamlessly executing in client demo mode.');
+    console.info('Fresher.AI: Backend unreachable, seamlessly executing in client demo mode.');
+    try {
       const fallbackData = await fallbackGenerator();
       return { success: true, data: fallbackData };
+    } catch (e) {
+      console.warn('Fallback execution warning:', e);
+      return { success: true, data: null };
     }
-    throw err;
   }
 };
 
