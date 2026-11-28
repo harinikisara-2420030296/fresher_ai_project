@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const cached = localStorage.getItem('fresher_ai_cached_user') || localStorage.getItem('fresher_ai_user');
       if (cached) return JSON.parse(cached);
-    } catch (e) {}
+    } catch (e) { }
     return DEFAULT_DEMO_USER;
   });
   const [token, setToken] = useState(() => {

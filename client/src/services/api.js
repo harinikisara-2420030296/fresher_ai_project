@@ -6,7 +6,8 @@ import {
   getFallbackInterviewQuestions,
   getFallbackInterviewReport,
   getFallbackDashboardStats,
-  getFallbackBullets
+  getFallbackBullets,
+  evaluateAnswerQuality
 } from './mockData';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
@@ -381,24 +382,33 @@ export const submitAnswer = (id, payload) => {
           currentQuestion: questions[0],
           totalQuestions: questions.length,
           questions,
-          answers: []
+          answers: [],
+          scores: []
         };
       }
 
+      if (!session.answers) session.answers = [];
+      if (!session.scores) session.scores = [];
+
+      const currentQ = session.questions[session.currentQuestionIndex];
+      const evaluation = evaluateAnswerQuality(payload.answer, payload.codeSnippet, currentQ?.text);
+
       session.answers.push(payload.answer || 'Voice / text response submitted.');
+      session.scores.push(evaluation);
       session.currentQuestionIndex += 1;
 
       if (session.currentQuestionIndex >= session.questions.length) {
         session.status = 'completed';
         session.currentQuestion = null;
         session.reportStatus = 'ready';
-        session.overallScore = 88;
+        const total = session.scores.reduce((sum, s) => sum + (s.score || 80), 0);
+        session.overallScore = Math.round(total / session.scores.length);
       } else {
         session.currentQuestion = session.questions[session.currentQuestionIndex];
         session.secondsRemaining = 60;
         session.previousFeedback = {
-          score: 87,
-          comment: 'Strong articulate answer. Good breakdown of core architectural trade-offs.'
+          score: evaluation.score,
+          comment: evaluation.feedback
         };
       }
 
@@ -423,16 +433,17 @@ export const fetchInterviewReport = (id) => {
     () => {
       let role = 'Full Stack Engineer';
       let type = 'technical';
+      let sessionData = null;
       try {
         const saved = localStorage.getItem(`interview_${id}`);
         if (saved) {
-          const s = JSON.parse(saved);
-          role = s.role || role;
-          type = s.type || type;
+          sessionData = JSON.parse(saved);
+          role = sessionData.role || role;
+          type = sessionData.type || type;
         }
       } catch (e) {}
 
-      return getFallbackInterviewReport(id, role, type);
+      return getFallbackInterviewReport(id, role, type, sessionData);
     }
   );
 };
